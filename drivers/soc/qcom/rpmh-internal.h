@@ -123,15 +123,25 @@ struct rsc_drv {
 	void __iomem *tcs_base;
 	int id;
 	int num_tcs;
+	u32 fast_cmd_slots;
+	u32 fast_cmd_count;
 	struct notifier_block rsc_pm;
 	struct notifier_block genpd_nb;
 	atomic_t cpus_in_pm;
 	struct tcs_group tcs[TCS_TYPE_NR];
+	/* Dual-channel RSCs have a second, independently programmed TCS bank. */
+	struct tcs_group *second_tcs;
+	struct mutex channel_lock;
+	bool channel_running;
+	bool program_second;
 	DECLARE_BITMAP(tcs_in_use, MAX_TCS_NR);
 	spinlock_t lock;
 	wait_queue_head_t tcs_wait;
 	struct rpmh_ctrlr client;
 	struct device *dev;
+	struct clk *iface;
+	bool has_solver;
+	bool in_solver; /* protected by lock */
 	struct rsc_ver ver;
 	u32 *regs;
 };
@@ -144,5 +154,6 @@ void rpmh_rsc_write_next_wakeup(struct rsc_drv *drv);
 
 void rpmh_tx_done(const struct tcs_request *msg);
 int rpmh_flush(struct rpmh_ctrlr *ctrlr);
+int rpmh_flush_locked(struct rpmh_ctrlr *ctrlr);
 
 #endif /* __RPM_INTERNAL_H__ */

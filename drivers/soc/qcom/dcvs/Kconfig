@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config QCOM_DCVS_FP
+	tristate "Enable QCOM DCVS Fast Path Interface"
+	depends on ARCH_QCOM && QCOM_RPMH
+	default n
+
+config QCOM_DCVS
+	tristate "QCOM DCVS Driver"
+	depends on ARCH_QCOM && OF
+	depends on QCOM_DCVS_FP || !QCOM_DCVS_FP
+	select INTERCONNECT
+	default n
+
+config QCOM_PMU_LIB
+	tristate "Qualcomm CPU and LLCC event sampling"
+	depends on QCOM_LLCC_PMU && ARM_PMU && ANDROID_VENDOR_HOOKS
+
+config QCOM_MEMLAT
+	tristate "Qualcomm memory-latency governor"
+	depends on QCOM_PMU_LIB && QCOM_DCVS
+
+config QCOM_BWMON
+	tristate "Qualcomm DDR and LLCC bandwidth monitoring"
+	depends on QCOM_DCVS

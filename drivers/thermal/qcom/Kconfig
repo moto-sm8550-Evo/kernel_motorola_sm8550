@@ -42,3 +42,11 @@ config QCOM_LMH
 	  input from temperature and current sensors.  On many newer Qualcomm SoCs
 	  LMh is configured in the firmware and this feature need not be enabled.
 	  However, on certain SoCs like sdm845 LMh has to be configured from kernel.
+
+config QTI_CPU_PAUSE_COOLING_DEVICE
+	tristate "Qualcomm CPU pause cooling"
+	depends on SCHED_WALT && OF
+
+config QTI_THERMAL_LIMITS_DCVS
+	tristate "Qualcomm firmware LMh current-sense references"
+	depends on OF && REGULATOR

@@ -311,4 +311,8 @@ config MARVELL_PEM_PMU
 	  Enable support for PCIe Interface performance monitoring
 	  on Marvell platform.
 
+config QCOM_LLCC_PMU
+	tristate "Qualcomm LLCC performance monitoring unit"
+	depends on ARM64 && PERF_EVENTS
+
 endmenu
