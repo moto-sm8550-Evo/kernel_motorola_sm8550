@@ -3374,6 +3374,91 @@ static int unknown_module_param_cb(char *param, char *val, const char *modname,
 	return 0;
 }
 
+/*
+ * Built-in module silent-skip table (Meizu 20 / M2381):
+ * Modules built directly into vmlinux may still be present in first-stage
+ * vendor_boot ramdisk or second-stage payload modules.load. Android
+ * first_stage_init treats any finit_module() error as FATAL, so when a
+ * built-in module is requested, log it and return 0 cleanly.
+ * Fold '-' and '_' when comparing because KBUILD_MODNAME turns '-' into '_'.
+ */
+static const char *const m2381_builtin_modules[] = {
+#if IS_BUILTIN(CONFIG_SCHED_WALT)
+	"sched-walt",
+#endif
+#if IS_BUILTIN(CONFIG_CPU_IDLE_GOV_QCOM_LPM)
+	"qcom_lpm",
+#endif
+#if IS_BUILTIN(CONFIG_ARM_QCOM_CPUFREQ_HW)
+	"qcom-cpufreq-hw",
+#endif
+#if IS_BUILTIN(CONFIG_QTI_CPU_PAUSE_COOLING_DEVICE)
+	"thermal_pause",
+#endif
+#if IS_BUILTIN(CONFIG_MSM_PERFORMANCE)
+	"msm_performance",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_PMU_LIB)
+	"qcom-pmu-lib",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_LLCC_PMU)
+	"qcom_llcc_pmu",
+#endif
+#if IS_BUILTIN(CONFIG_QTI_THERMAL_LIMITS_DCVS)
+	"msm_lmh_dcvs",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_DCVS_FP)
+	"dcvs_fp",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_DCVS)
+	"qcom-dcvs",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_MEMLAT)
+	"memlat",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_BWMON)
+	"bwmon",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_RPMH)
+	"qcom_rpmh",
+#endif
+#if IS_BUILTIN(CONFIG_QCOM_COMMAND_DB)
+	"cmd-db",
+#endif
+#if IS_BUILTIN(CONFIG_ZRAM)
+	"zram",
+#endif
+#if IS_BUILTIN(CONFIG_ZSMALLOC)
+	"zsmalloc",
+#endif
+};
+
+static bool m2381_modname_eq(const char *a, const char *b)
+{
+	for (;; a++, b++) {
+		char ca = (*a == '-') ? '_' : *a;
+		char cb = (*b == '-') ? '_' : *b;
+
+		if (ca != cb)
+			return false;
+		if (!ca)
+			return true;
+	}
+}
+
+static bool m2381_is_builtin_module(const char *name)
+{
+	size_t i;
+
+	if (!name)
+		return false;
+	for (i = 0; i < ARRAY_SIZE(m2381_builtin_modules); i++) {
+		if (m2381_modname_eq(name, m2381_builtin_modules[i]))
+			return true;
+	}
+	return false;
+}
+
 /* Module within temporary copy, this doesn't do any allocation  */
 static int early_mod_check(struct load_info *info, int flags)
 {
@@ -3443,6 +3528,13 @@ static int load_module(struct load_info *info, const char __user *uargs,
 	err = elf_validity_cache_copy(info, flags);
 	if (err)
 		goto free_copy;
+
+	if (m2381_is_builtin_module(info->name)) {
+		pr_info("m2381: module %s is already built-in, skipping load\n",
+			info->name);
+		err = 0;
+		goto free_copy;
+	}
 
 	err = early_mod_check(info, flags);
 	if (err)
