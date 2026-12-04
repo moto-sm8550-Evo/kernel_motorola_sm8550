@@ -106,10 +106,8 @@ static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
 	 */
 	update_rq_clock(rq);
 
-#ifdef CONFIG_SCHED_DEBUG
 	/* note the clock update in orf */
 	orf.clock_update_flags |= RQCF_UPDATED;
-#endif
 
 	for (;;) {
 		/*
@@ -159,6 +157,8 @@ static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
 			continue;
 		}
 
+		update_rq_clock(rq);
+
 		/* Find suitable destination for @next */
 		dest_cpu = select_fallback_rq(dead_rq->cpu, next);
 
@@ -172,6 +172,7 @@ static void migrate_tasks(struct rq *dead_rq, struct rq_flags *rf)
 				*rf = orf;
 				raw_spin_rq_lock(rq);
 				rq_repin_lock(rq, rf);
+				update_rq_clock(rq);
 			}
 		} else {
 			detach_one_task_core(next, rq, &percpu_kthreads);
