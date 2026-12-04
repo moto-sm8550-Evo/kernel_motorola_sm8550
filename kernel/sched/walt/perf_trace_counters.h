@@ -232,7 +232,7 @@ TRACE_EVENT(sched_switch_ctrs_cfg,
 
 #endif
 #undef TRACE_INCLUDE_PATH
-#define TRACE_INCLUDE_PATH /root/meizu20/GKI-6.18.32-m2381/mods-work/walt-caf-6.12
+#define TRACE_INCLUDE_PATH ../../kernel/sched/walt
 
 #undef TRACE_INCLUDE_FILE
 #define TRACE_INCLUDE_FILE perf_trace_counters
