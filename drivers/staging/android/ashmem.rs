@@ -594,9 +594,10 @@ fn ashmem_memfd_ioctl_inner(file: &File, cmd: u32, arg: usize) -> Result<isize> 
     let size = _IOC_SIZE(cmd);
     match cmd {
         bindings::ASHMEM_GET_NAME => {
-            pin_init::stack_pin_init! {
+            pin_init::stack_try_pin_init! {
                 let full_name = shmem::DentryNameSnapshot::new(file)
             }
+            let full_name = full_name.unwrap();
 
             let name = full_name.strip_prefix(b"memfd:").unwrap_or(&full_name);
             let len = usize::min(name.len(), ASHMEM_NAME_LEN - 1);
