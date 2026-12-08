@@ -1193,13 +1193,15 @@ exit:
  * @subs: usb substream
  * @card_num: uadev index
  * @mem_info: QMI response info
+ * @created: set true when a new secondary interrupter is created
  *
  * Register secondary interrupter to XHCI and fetch the event buffer info
  * and populate the information into the QMI response.
  *
  */
 static int uaudio_event_ring_setup(struct snd_usb_substream *subs,
-				   int card_num, struct mem_info_v01 *mem_info)
+				   int card_num, struct mem_info_v01 *mem_info,
+				   bool *created)
 {
 	struct sg_table *sgt;
 	phys_addr_t er_pa;
@@ -1208,19 +1210,24 @@ static int uaudio_event_ring_setup(struct snd_usb_substream *subs,
 	struct page *pg;
 	int ret;
 
+	*created = false;
 	dma_coherent = dev_is_dma_coherent(subs->dev->bus->sysdev);
 	er_pa = 0;
 
-	ret = usb_offload_get(subs->dev);
-	if (ret < 0)
-		goto exit;
+	if (xhci_sideband_interrupter_id(uadev[card_num].sb) < 0) {
+		ret = usb_offload_get(subs->dev);
+		if (ret < 0)
+			goto exit;
 
-	/* event ring */
-	ret = xhci_sideband_create_interrupter(uadev[card_num].sb, 1, false,
-					       0, uaudio_qdev->data->intr_num);
-	if (ret < 0) {
-		dev_err(&subs->dev->dev, "failed to fetch interrupter\n");
-		goto put_offload;
+		/* event ring */
+		ret = xhci_sideband_create_interrupter(uadev[card_num].sb, 1, false,
+						       0, uaudio_qdev->data->intr_num);
+		if (ret < 0) {
+			dev_err(&subs->dev->dev, "failed to fetch interrupter\n");
+			usb_offload_put(subs->dev);
+			goto exit;
+		}
+		*created = true;
 	}
 
 	sgt = xhci_sideband_get_event_buffer(uadev[card_num].sb);
@@ -1252,9 +1259,11 @@ static int uaudio_event_ring_setup(struct snd_usb_substream *subs,
 clear_pa:
 	mem_info->dma = 0;
 remove_interrupter:
-	xhci_sideband_remove_interrupter(uadev[card_num].sb);
-put_offload:
-	usb_offload_put(subs->dev);
+	if (*created) {
+		xhci_sideband_remove_interrupter(uadev[card_num].sb);
+		usb_offload_put(subs->dev);
+		*created = false;
+	}
 exit:
 	return ret;
 }
@@ -1382,6 +1391,7 @@ static int prepare_qmi_response(struct snd_usb_substream *subs,
 				int info_idx)
 {
 	struct q6usb_offload *data;
+	bool er_created = false;
 	int pcm_dev_num;
 	int card_num;
 	void *xfer_buf_cpu;
@@ -1439,7 +1449,8 @@ static int prepare_qmi_response(struct snd_usb_substream *subs,
 
 	/* event ring */
 	ret = uaudio_event_ring_setup(subs, card_num,
-				      &resp->xhci_mem_info.evt_ring);
+				      &resp->xhci_mem_info.evt_ring,
+				      &er_created);
 	if (ret < 0)
 		goto drop_sync_ep;
 
@@ -1449,7 +1460,7 @@ static int prepare_qmi_response(struct snd_usb_substream *subs,
 	resp->speed_info = get_speed_info(subs->dev->speed);
 	if (resp->speed_info == USB_QMI_DEVICE_SPEED_INVALID_V01) {
 		ret = -ENODEV;
-		goto free_sec_ring;
+		goto unmap_er;
 	}
 
 	resp->speed_info_valid = 1;
@@ -1458,7 +1469,7 @@ static int prepare_qmi_response(struct snd_usb_substream *subs,
 					   &resp->xhci_mem_info.xfer_buff);
 	if (ret < 0) {
 		ret = -ENOMEM;
-		goto free_sec_ring;
+		goto unmap_er;
 	}
 
 	resp->xhci_mem_info_valid = 1;
@@ -1516,10 +1527,11 @@ static int prepare_qmi_response(struct snd_usb_substream *subs,
 	return 0;
 
 unmap_er:
-	uaudio_iommu_unmap(MEM_EVENT_RING, IOVA_BASE, PAGE_SIZE, PAGE_SIZE);
-free_sec_ring:
-	xhci_sideband_remove_interrupter(uadev[card_num].sb);
-	usb_offload_put(subs->dev);
+	if (er_created) {
+		uaudio_iommu_unmap(MEM_EVENT_RING, IOVA_BASE, PAGE_SIZE, PAGE_SIZE);
+		xhci_sideband_remove_interrupter(uadev[card_num].sb);
+		usb_offload_put(subs->dev);
+	}
 drop_sync_ep:
 	if (subs->sync_endpoint) {
 		uaudio_iommu_unmap(MEM_XFER_RING,
