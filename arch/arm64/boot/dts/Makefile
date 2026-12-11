@@ -1,4 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0
+dtstree	:= $(srctree)/$(src)
+
+# ANDROID: vendor (msm-style) device trees live in an external repository
+# linked as arch/arm64/boot/dts/vendor. When present, only build those.
+vendor	:= $(dtstree)/vendor
+ifeq "$(wildcard $(vendor)/Makefile)" ""
 subdir-y += actions
 subdir-y += airoha
 subdir-y += allwinner
@@ -38,3 +44,6 @@ subdir-y += tesla
 subdir-y += ti
 subdir-y += toshiba
 subdir-y += xilinx
+else
+subdir-y += vendor
+endif

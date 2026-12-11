@@ -4,6 +4,50 @@
 #
 menu "Qualcomm SoC drivers"
 
+config MMI_DEVICE_DTBS
+	bool "Motorola Mobility Device DTBs"
+	depends on ARCH_QCOM
+	default n
+	help
+	  Only include Motorola device specific DTBs to limit the number that
+	  get built during kernel compilation.
+
+config RTWO_DTB
+	bool "Motorola Mobility Rtwo Device DTB"
+	depends on MMI_DEVICE_DTBS
+	default n
+	help
+	  Only include Motorola Rtwo (edge 40 pro / edge+ 2023 / X40) device
+	  specific device tree.
+
+config CTWO_DTB
+	bool "Motorola Mobility Ctwo Device DTB"
+	depends on MMI_DEVICE_DTBS
+	default n
+	help
+	  Only include Motorola Ctwo device specific device tree.
+
+config ARC_DTB
+	bool "Motorola Mobility Arc Device DTB"
+	depends on MMI_DEVICE_DTBS
+	default n
+	help
+	  Only include Motorola Arc device specific device tree.
+
+config OBERON_DTB
+	bool "Motorola Mobility Oberon Device DTB"
+	depends on MMI_DEVICE_DTBS
+	default n
+	help
+	  Only include Motorola Oberon device specific device tree.
+
+config EQE_DTB
+	bool "Motorola Mobility Eqe Device DTB"
+	depends on MMI_DEVICE_DTBS
+	default n
+	help
+	  Only include Motorola Eqe device specific device tree.
+
 config QCOM_AOSS_QMP
 	tristate "Qualcomm AOSS Driver"
 	depends on ARCH_QCOM || COMPILE_TEST

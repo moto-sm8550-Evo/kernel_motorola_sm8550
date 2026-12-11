@@ -118,6 +118,18 @@ DTC_FLAGS += $(if $(filter $(patsubst $(obj)/%,%,$@), $(base-dtb-y)), -@)
 # compile an out-of-tree device tree.
 DTC_INCLUDE += $(srctree)/scripts/dtc/include-prefixes
 
+# ANDROID: msm-style vendor device trees (arch/arm64/boot/dts/vendor):
+#  - overlays are written as *-overlay.dts and built to .dtbo,
+#  - every blob carries __symbols__ so the bootloader can apply overlays,
+#  - downstream dt-bindings headers take precedence over upstream ones.
+ifneq ($(filter arch/arm64/boot/dts/vendor%,$(obj)),)
+DTC_FLAGS += -@
+DTC_INCLUDE := $(srctree)/arch/arm64/boot/dts/vendor/include $(DTC_INCLUDE)
+
+$(obj)/%.dtbo: $(src)/%.dts $(DTC) FORCE
+	$(call if_changed_dep,dtc)
+endif
+
 dtc_cpp_flags = -Wp,-MMD,$(depfile).pre.tmp -nostdinc $(addprefix -I,$(DTC_INCLUDE)) -undef -D__DTS__
 
 dtc-tmp = $(subst $(comma),_,$(dot-target).dts.tmp)
