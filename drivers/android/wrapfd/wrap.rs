@@ -1091,7 +1091,7 @@ unsafe extern "C" fn wrapfd_put_mappable(
         // SAFETY: We've acquired an extra reference in `wrapfd_get_mappable` that we now no
         // longer need. We retain our own reference to `content.dmabuf` through ARef<>.
         unsafe {
-            <DmaBuf as AlwaysRefCounted>::dec_ref(NonNull::from_ref(&content.dmabuf));
+            <DmaBuf as AlwaysRefCounted>::dec_ref(NonNull::from(&*content.dmabuf));
         }
         guard.num_mappable_refs -= 1;
         guard.generate_event(uapi::WRAPFD_EVENT_UNMAP);
