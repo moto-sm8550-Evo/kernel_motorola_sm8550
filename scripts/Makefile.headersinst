@@ -68,6 +68,12 @@ $(gen-headers): $(dst)/%.h: $(gen)/%.h $(srctree)/scripts/headers_install.sh FOR
 quiet_cmd_remove = REMOVE  $(unwanted)
       cmd_remove = rm -f $(unwanted)
 
+# The vendor UAPI dirs (see the top-level Makefile) share usr/include/linux
+# and friends with the kernel headers: do not remove the others' headers.
+ifneq ($(hdr-keep-others),)
+unwanted :=
+endif
+
 __headers: $(all-headers)
 ifneq ($(unwanted),)
 	$(call cmd,remove)

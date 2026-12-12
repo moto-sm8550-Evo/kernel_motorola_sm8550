@@ -1438,6 +1438,18 @@ PHONY += archheaders archscripts
 
 hdr-inst := -f $(srctree)/scripts/Makefile.headersinst obj
 
+# Motorola kalama: like the msm-5.15 kernel, also export the vendor UAPI
+# headers kept in sm8550-modules. Userspace (Lineage generated_kernel_includes,
+# the qcom-caf audio/display/data HALs) builds against this headers_install.
+ext-mod-dir := ../sm8550-modules
+ext-uapi-dirs := \
+	$(ext-mod-dir)/include/vendor/uapi \
+	$(ext-mod-dir)/include/legacy/uapi \
+	$(ext-mod-dir)/qcom/opensource/audio-kernel/include/uapi \
+	$(ext-mod-dir)/qcom/opensource/display-drivers/include/uapi \
+	$(ext-mod-dir)/nxp/opensource/driver/include/uapi
+ext-uapi-dirs := $(foreach d,$(ext-uapi-dirs),$(if $(wildcard $(srctree)/$(d)/.),$(d)))
+
 PHONY += headers
 headers: $(version_h) scripts_unifdef uapi-asm-generic archheaders
 ifdef HEADER_ARCH
@@ -1445,6 +1457,7 @@ ifdef HEADER_ARCH
 else
 	$(Q)$(MAKE) $(hdr-inst)=include/uapi
 	$(Q)$(MAKE) $(hdr-inst)=arch/$(SRCARCH)/include/uapi
+	$(Q)$(foreach d,$(ext-uapi-dirs),$(MAKE) $(hdr-inst)=$(d) hdr-keep-others=1 &&) true
 endif
 
 ifdef CONFIG_HEADERS_INSTALL
