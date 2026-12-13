@@ -670,6 +670,18 @@ config PKVM_IOMMU_TEMPLATE
 
 		Say N here unless you know what you are doing.
 
+config BOOTLOG_RAWDUMP
+	bool "Mirror the boot log to a raw partition"
+	depends on BLOCK && PRINTK
+	help
+	  Bring-up aid for boot loops that leave no pstore record. During
+	  the first minutes after boot, the kernel log is copied to the
+	  partition whose GPT label is bootlog_rawdump.partition ("rawdump"
+	  by default), one slot per boot, and once more when the system
+	  reboots. The logs can then be read back from recovery.
+
+	  If unsure, say N.
+
 source "drivers/misc/c2port/Kconfig"
 source "drivers/misc/eeprom/Kconfig"
 source "drivers/misc/cb710/Kconfig"
