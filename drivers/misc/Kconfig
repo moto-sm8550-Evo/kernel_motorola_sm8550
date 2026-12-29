@@ -676,7 +676,7 @@ config BOOTLOG_RAWDUMP
 	help
 	  Bring-up aid for boot loops that leave no pstore record. During
 	  the first minutes after boot, the kernel log is copied to the
-	  partition whose GPT label is bootlog_rawdump.partition ("rawdump"
+	  partition whose GPT label is bootlog_rawdump.partition ("kpan"
 	  by default), one slot per boot, and once more when the system
 	  reboots. The logs can then be read back from recovery.
 

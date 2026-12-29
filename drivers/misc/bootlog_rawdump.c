@@ -4,14 +4,17 @@
  *
  * Bring-up aid for boot loops that leave no pstore record. A kernel thread
  * waits for the partition whose GPT label is bootlog_rawdump.partition
- * ("rawdump" by default), then rewrites the whole log buffer into one slot of
+ * ("kpan" by default), then rewrites the whole log buffer into one slot of
  * that partition whenever new records arrive, and once more from a reboot
  * notifier, before the storage is shut down. Each boot takes the next of
  * BOOTLOG_SLOTS slots, so the last boots of a loop are all kept.
  *
  * Every slot is plain text: a "RTWOBLOG seq=..." header line, the log, then
  * an end marker followed by NUL bytes. From recovery:
- *   adb exec-out dd if=/dev/block/by-name/rawdump bs=1048576 count=8 > bootlog.bin
+ *   adb exec-out dd if=/dev/block/by-name/kpan bs=1048576 count=8 > bootlog.bin
+ *
+ * "kpan" is the 8 MiB Motorola kernel panic partition. The Motorola SM8550
+ * phones have no "rawdump" partition.
  */
 
 #define pr_fmt(fmt) "bootlog_rawdump: " fmt
@@ -43,7 +46,7 @@ static bool enable = true;
 module_param(enable, bool, 0444);
 MODULE_PARM_DESC(enable, "Mirror the kernel log to the partition");
 
-static char partition[32] = "rawdump";
+static char partition[32] = "kpan";
 module_param_string(partition, partition, sizeof(partition), 0444);
 MODULE_PARM_DESC(partition, "GPT label of the partition to write");
 
