@@ -6242,6 +6242,17 @@ static int walt_module_init(void)
 		return 0;
 	}
 
+	/*
+	 * walt_task_struct lives behind each task_struct, in space that only
+	 * exists when it is requested on the command line. Without it WALT
+	 * overwrites the neighbouring tasks as soon as it starts.
+	 */
+	if (arch_task_struct_size < (int)(sizeof(struct task_struct) +
+					  sizeof(struct walt_task_struct))) {
+		pr_err("sched-walt: passive mode, boot with android_arch_task_struct_size=512 to enable it\n");
+		return 0;
+	}
+
 	register_trace_android_vh_update_topology_flags_workfn(
 			android_vh_update_topology_flags_workfn, NULL);
 
